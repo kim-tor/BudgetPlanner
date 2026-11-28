@@ -1,5 +1,6 @@
 from models.savings_goal import SavingsGoal
-
+from models.expense import Expense, ExpenseType
+from models.income_entry import IncomeEntry
 
 class BudgetPlanner:
     def __init__(self):
@@ -7,6 +8,12 @@ class BudgetPlanner:
         self.expenses = []
         self.savings_goals: list[SavingsGoal] = []
 
+    def add_income(self, income: IncomeEntry) -> None:
+        self.incomes.append(income)
+
+    def add_expense(self, expense: Expense) -> None:
+        self.expenses.append(expense)
+        
     def add_savings_goal(self, goal: SavingsGoal) -> None:
         self.savings_goals.append(goal)
 
