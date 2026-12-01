@@ -1,5 +1,8 @@
 import unittest
-from models.expense_category import ExpenseCategoryNode
+from models.expense_category import ExpenseCategoryNode, create_default_category_tree
+from datetime import date
+from models.budget_planner import BudgetPlanner
+from models.expense import Expense, ExpenseType
 
 class TestExpenseCategoryNode(unittest.TestCase):
 
@@ -9,60 +12,94 @@ class TestExpenseCategoryNode(unittest.TestCase):
         self.assertEqual(housing.name, "Housing")
         self.assertEqual(housing.children, [])
 
-#create the root category
-expenses = ExpenseCategoryNode('Expenses')
+    def test_create_default_category_tree(self):
+        expenses = create_default_category_tree()
 
-#create the first level categories
-housing = ExpenseCategoryNode('Housing')
-food = ExpenseCategoryNode('Food')
-transportation = ExpenseCategoryNode('Transportation')
+        #verify the root node is named Expenses
+        self.assertEqual(expenses.name, "Expenses")
 
-#create the second level categories
-rent = ExpenseCategoryNode('Rent')
-utilities = ExpenseCategoryNode('Utilities')
-internet = ExpenseCategoryNode('Internet')
-groceries = ExpenseCategoryNode('Groceries')
-restaurants = ExpenseCategoryNode("Restaurants")
-gas = ExpenseCategoryNode("Gas")
-car_payment = ExpenseCategoryNode("Car Payment")
-car_insurance = ExpenseCategoryNode("Car Insurance")
+        #verify the root contains three first level categories
+        self.assertEqual(len(expenses.children), 3)
 
+        #verify recursive search find subcategories across all three branches
+        self.assertIsNotNone(expenses.find_category("Rent"))
+        self.assertIsNotNone(expenses.find_category("Groceries"))
+        self.assertIsNotNone(expenses.find_category("Car Insurance"))
 
+    def test_category_tree_integration(self):
+        planner = BudgetPlanner()
 
-#connect the nodes
-expenses.add_child(housing)
-expenses.add_child(food)
-expenses.add_child(transportation)
+        #search for a category within the planner's Tree
+        category = planner.category_root.find_category("Rent")
+        self.assertIsNotNone(category)
 
-#housing subcateogries
-housing.add_child(rent)
-housing.add_child(utilities)
-housing.add_child(internet)
+        #create an expense using the category node
+        expense = Expense(
+            1200.00,
+            date(2026, 11, 30),
+            "Monthly rent",
+            ExpenseType.ESSENTIAL,
+            category
+        )
 
-#food subcategories
-food.add_child(groceries)
-food.add_child(restaurants)
+        #add the expense to the budgetplanner
+        planner.add_expense(expense)
 
-#transportation subcategories
-transportation.add_child(gas)
-transportation.add_child(car_payment)
-transportation.add_child(car_insurance)
+        #verify the expense references the correct category node
+        self.assertIs(planner.expenses[0].category, category)
 
+        #verify the expense was included in financial calculations
+        self.assertEqual(planner.calculate_total_expenses(), 1200.00)
 
+    def test_get_all_categories(self):
+        expenses = create_default_category_tree()
 
-print(expenses.name)
+        #retrieve all categories using recursive traversal
+        categories = expenses.get_all_categories()
 
-for category in expenses.children:
-    print(category.name)
+        #verify all categories are returned in preorder
+        self.assertEqual(categories, [
+            "Expenses",
+            "Housing",
+            "Rent",
+            "Utilities",
+            "Internet",
+            "Food",
+            "Groceries",
+            "Restaurants",
+            "Transportation",
+            "Gas",
+            "Car Payment",
+            "Car Insurance"
+        ])
 
-    for subcategory in category.children:
-        print("  ", subcategory.name)
+    def test_add_child(self):
+        #create a parent category and a chidl category
+        housing = ExpenseCategoryNode("Housing")
+        rent = ExpenseCategoryNode("Rent")
 
-result = expenses.find_category("Rent")
-if result:
-    print("Category found:", result.name)
-else:
-    print("Category not found")
+        #add the child to the parent category
+        housing.add_child(rent)
 
-result = expenses.find_category("Groceries")
-print(result)
+        #verify the parent contains the correct child node
+        self.assertEqual(len(housing.children), 1)
+        self.assertIs(housing.children[0], rent)
+
+    def test_find_category(self):
+        expenses = create_default_category_tree()
+
+        #search for an existing subcategory
+        result = expenses.find_category("Rent")
+
+        #verify the category was found and has the correct name
+        self.assertIsNotNone(result)
+        self.assertEqual(result.name, "Rent")
+
+    def test_find_category_not_found(self):
+        expenses = create_default_category_tree()
+
+        #search for a cateogry that does not exist
+        result = expenses.find_category("Entertainment")
+
+        #verify the search returns None
+        self.assertIsNone(result)

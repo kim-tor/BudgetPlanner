@@ -1,12 +1,14 @@
 from models.savings_goal import SavingsGoal
 from models.expense import Expense, ExpenseType
 from models.income_entry import IncomeEntry
+from models.expense_category import ExpenseCategoryNode, create_default_category_tree
 
 class BudgetPlanner:
     def __init__(self):
         self.incomes = []
         self.expenses = []
         self.savings_goals: list[SavingsGoal] = []
+        self.category_root: ExpenseCategoryNode = create_default_category_tree()
 
     def add_income(self, income: IncomeEntry) -> None:
         self.incomes.append(income)
